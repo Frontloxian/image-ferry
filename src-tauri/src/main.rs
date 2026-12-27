@@ -8,6 +8,8 @@ enum OutputFormat {
     Png,
     Jpeg,
     Webp,
+    Bmp,
+    Tiff,
 }
 
 #[tauri::command]
@@ -21,6 +23,8 @@ async fn convert_image(
         OutputFormat::Png => Format::Png,
         OutputFormat::Jpeg => Format::Jpeg,
         OutputFormat::Webp => Format::Webp,
+        OutputFormat::Bmp => Format::Bmp,
+        OutputFormat::Tiff => Format::Tiff,
     };
     tauri::async_runtime::spawn_blocking(move || convert_file(&input, &output, format, quality))
         .await

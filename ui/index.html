@@ -18,7 +18,7 @@
       <button type="button" id="pick" class="drop-zone">
         <span class="plus" aria-hidden="true">+</span>
         <strong id="source-name">Choose an image</strong>
-        <span id="source-detail">or drop a single PNG, JPEG or WebP here</span>
+        <span id="source-detail">or drop a PNG, JPEG, WebP, BMP, TIFF, or static GIF</span>
       </button>
       <fieldset id="options" disabled>
         <legend>Convert to</legend>
@@ -26,6 +26,8 @@
           <label><input type="radio" name="format" value="png"><span><b>PNG</b><small>Lossless</small></span></label>
           <label><input type="radio" name="format" value="jpeg"><span><b>JPEG</b><small>Adjustable quality</small></span></label>
           <label><input type="radio" name="format" value="webp" checked><span><b>WebP</b><small>Lossless</small></span></label>
+          <label><input type="radio" name="format" value="bmp"><span><b>BMP</b><small>Uncompressed</small></span></label>
+          <label><input type="radio" name="format" value="tiff"><span><b>TIFF</b><small>Single page</small></span></label>
         </div>
         <div id="jpeg-options" hidden>
           <div class="quality-label"><label for="quality">JPEG quality</label><output id="quality-value" for="quality">90</output></div>

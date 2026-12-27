@@ -6,11 +6,12 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <description>
-    <p>Convert single images between PNG, JPEG, and static WebP without uploading your files. Choose the format and save to a location you select.</p>
+    <p>Convert between PNG, JPEG, WebP, BMP, and single-page TIFF, or convert a static GIF to any of those formats without uploading your files. Choose the format and save to a location you select.</p>
   </description>
   <launchable type="desktop-id">app.imageferry.ImageFerry.desktop</launchable>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.2.0" type="development" />
     <release version="0.1.0" date="2026-12-27" />
   </releases>
 </component>

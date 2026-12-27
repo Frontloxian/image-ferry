@@ -39,7 +39,7 @@ function setup({ source = '/docs/photo.png', destination = '/docs/photo-converte
     } },
   };
   vm.runInNewContext(script, context);
-  return { get: getElementById, calls, drop: (paths) => drag({ payload: { type: 'drop', paths } }) };
+  return { get: getElementById, calls, selectOutput: (format) => { selected = format; }, drop: (paths) => drag({ payload: { type: 'drop', paths } }) };
 }
 
 test('picks a source, suggests a new filename, and requests a conversion', async () => {
@@ -86,4 +86,18 @@ test('shows the conversion error and allows retry', async () => {
   assert.equal(get('save').disabled, false);
   assert.match(get('status').textContent, /Could not open the source image/);
   assert.equal(get('status').dataset.kind, 'error');
+});
+
+test('lists the new input types and passes BMP and TIFF outputs to Rust', async () => {
+  for (const [format, ext] of [['bmp', 'bmp'], ['tiff', 'tif']]) {
+    const { get, calls, selectOutput } = setup({ source: '/docs/source.GIF', destination: `/docs/converted.${ext}` });
+    await get('pick').click();
+    const extensions = calls[0].args.options.filters[0].extensions;
+    for (const supported of ['bmp', 'tif', 'tiff', 'gif']) assert.ok(extensions.includes(supported));
+    selectOutput(format);
+    await get('save').click();
+    assert.equal(calls[1].args.options.defaultPath, `source-converted.${format}`);
+    assert.equal(calls[2].args.format, format);
+    assert.equal(get('status').dataset.kind, 'success');
+  }
 });

@@ -6,4 +6,4 @@ Icon=app.imageferry.ImageFerry
 Terminal=false
 Type=Application
 Categories=Graphics;Utility;
-Keywords=Image;Convert;PNG;JPEG;WebP;
+Keywords=Image;Convert;PNG;JPEG;WebP;BMP;TIFF;GIF;

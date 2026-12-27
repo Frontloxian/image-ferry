@@ -22,7 +22,7 @@
         "install -Dm644 packaging/app.imageferry.ImageFerry.metainfo.xml /app/share/metainfo/app.imageferry.ImageFerry.metainfo.xml"
       ],
       "sources": [
-        { "type": "dir", "path": ".", "skip": [".git", "target", "flatpak-build", "flatpak-repo", ".flatpak-builder", "app.imageferry.ImageFerry.flatpak", "Image-Ferry-v0.1.0-source.zip"] },
+        { "type": "dir", "path": ".", "skip": [".git", "target", "flatpak-build", "flatpak-repo", ".flatpak-builder", "app.imageferry.ImageFerry.flatpak", "Image-Ferry-v0.1.0-source.zip", "Image-Ferry-v0.2.0-source.zip"] },
         "cargo-sources.json"
       ]
     }

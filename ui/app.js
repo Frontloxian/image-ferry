@@ -11,8 +11,10 @@ const formats = {
   png: { label: "PNG", ext: "png", extensions: ["png"] },
   jpeg: { label: "JPEG", ext: "jpg", extensions: ["jpg", "jpeg", "jpe", "jfif"] },
   webp: { label: "WebP", ext: "webp", extensions: ["webp"] },
+  bmp: { label: "BMP", ext: "bmp", extensions: ["bmp"] },
+  tiff: { label: "TIFF", ext: "tiff", extensions: ["tif", "tiff"] },
 };
-const sourceExtensions = Object.values(formats).flatMap((item) => item.extensions);
+const sourceExtensions = [...Object.values(formats).flatMap((item) => item.extensions), "gif"];
 const nameOf = (path) => path.split("/").at(-1);
 const extensionOf = (name) => name.includes(".") ? name.split(".").at(-1).toLowerCase() : "";
 const selectedFormat = () => document.querySelector('input[name="format"]:checked').value;

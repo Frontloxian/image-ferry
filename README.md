@@ -5,11 +5,12 @@ with Flatpak as the intended installation method for immutable Linux desktops.
 
 ## What it does
 
-1. Open a PNG, JPEG, or static WebP using **Choose an image**.
-2. Pick **PNG**, **JPEG**, or **WebP**. JPEG lets you choose the quality; WebP uses lossless encoding.
+1. Open a PNG, JPEG, WebP, BMP, TIFF, or static GIF using **Choose an image**.
+2. Pick **PNG**, **JPEG**, **WebP**, **BMP**, or **TIFF**. JPEG lets you choose the quality; WebP uses lossless encoding.
 3. Click **Convert and save…**, then choose where to save the new image.
 
-The app converts one file at a time. It rejects animated PNG and WebP files.
+The app converts one file at a time. GIF is input-only. Animated PNG, WebP,
+and GIF and multi-page TIFF files are rejected.
 JPEG replaces transparency with white. Output does not preserve original
 metadata or embedded color profiles. Input is limited to 64 MiB, 32 megapixels,
 and 12,000 pixels on either side. If drag-and-drop cannot open a file inside

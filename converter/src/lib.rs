@@ -1,10 +1,13 @@
 use image::{
     codecs::{
+        bmp::BmpDecoder,
+        gif::GifDecoder,
         jpeg::{JpegDecoder, JpegEncoder},
         png::PngDecoder,
+        tiff::TiffDecoder,
         webp::WebPDecoder,
     },
-    DynamicImage, ImageDecoder, ImageFormat, Limits,
+    AnimationDecoder, DynamicImage, ImageDecoder, ImageFormat, Limits,
 };
 use std::{
     fs::{File, OpenOptions},
@@ -22,6 +25,8 @@ pub enum Format {
     Png,
     Jpeg,
     Webp,
+    Bmp,
+    Tiff,
 }
 
 pub fn convert_file(
@@ -102,7 +107,31 @@ pub fn convert(bytes: &[u8], format: Format, quality: u8) -> Result<Vec<u8>, Str
             }
             decode(decoder)?
         }
-        _ => return Err("Choose a PNG, JPEG, or static WebP image.".into()),
+        Ok(ImageFormat::Bmp) => decode(BmpDecoder::new(src).map_err(decode_error)?)?,
+        Ok(ImageFormat::Tiff) => {
+            // The image crate decodes the first page; refuse to discard other pages.
+            let pages = tiff::decoder::Decoder::new(src.clone())
+                .map_err(|e| format!("Could not read the TIFF: {e}"))?;
+            if pages.more_images() {
+                return Err("Multi-page TIFF is not supported.".into());
+            }
+            decode(TiffDecoder::new(src).map_err(decode_error)?)?
+        }
+        Ok(ImageFormat::Gif) => {
+            let mut decoder = GifDecoder::new(src).map_err(decode_error)?;
+            check_dimensions(decoder.dimensions())?;
+            decoder.set_limits(limits()).map_err(decode_error)?;
+            let mut frames = decoder.into_frames();
+            let first = frames
+                .next()
+                .ok_or("The GIF has no image frames.")?
+                .map_err(decode_error)?;
+            if frames.next().transpose().map_err(decode_error)?.is_some() {
+                return Err("Animated GIF is not supported.".into());
+            }
+            DynamicImage::ImageRgba8(first.into_buffer())
+        }
+        _ => return Err("Choose a PNG, JPEG, WebP, BMP, TIFF, or static GIF image.".into()),
     };
     let mut output = Cursor::new(Vec::new());
     let result = match format {
@@ -119,13 +148,26 @@ pub fn convert(bytes: &[u8], format: Format, quality: u8) -> Result<Vec<u8>, Str
             JpegEncoder::new_with_quality(&mut output, quality).encode_image(&rgb)
         }
         Format::Png => image.write_to(&mut output, ImageFormat::Png),
-        Format::Webp => {
+        Format::Tiff => {
+            let image = match image {
+                DynamicImage::ImageLumaA8(_) => DynamicImage::ImageRgba8(image.into_rgba8()),
+                DynamicImage::ImageLumaA16(_) => DynamicImage::ImageRgba16(image.into_rgba16()),
+                other => other,
+            };
+            image.write_to(&mut output, ImageFormat::Tiff)
+        }
+        Format::Bmp | Format::Webp => {
             let image = if image.color().has_alpha() {
                 DynamicImage::ImageRgba8(image.into_rgba8())
             } else {
                 DynamicImage::ImageRgb8(image.into_rgb8())
             };
-            image.write_to(&mut output, ImageFormat::WebP)
+            let target = if matches!(format, Format::Bmp) {
+                ImageFormat::Bmp
+            } else {
+                ImageFormat::WebP
+            };
+            image.write_to(&mut output, target)
         }
     };
     result.map_err(|e| format!("Could not encode the new image: {e}"))?;
@@ -140,13 +182,17 @@ fn limits() -> Limits {
     limits
 }
 
-fn decode(mut decoder: impl ImageDecoder) -> Result<DynamicImage, String> {
-    let (w, h) = decoder.dimensions();
+fn check_dimensions((w, h): (u32, u32)) -> Result<(), String> {
     if w > MAX_DIMENSION || h > MAX_DIMENSION || u64::from(w) * u64::from(h) > MAX_PIXELS {
         return Err(
             "Images must be at most 12,000 pixels per side and 32 megapixels total.".into(),
         );
     }
+    Ok(())
+}
+
+fn decode(mut decoder: impl ImageDecoder) -> Result<DynamicImage, String> {
+    check_dimensions(decoder.dimensions())?;
     let error = |e| format!("Could not decode the image: {e}");
     decoder.set_limits(limits()).map_err(error)?;
     let orientation = decoder.orientation().map_err(error)?;
@@ -180,6 +226,8 @@ mod tests {
             (Format::Png, ImageFormat::Png),
             (Format::Jpeg, ImageFormat::Jpeg),
             (Format::Webp, ImageFormat::WebP),
+            (Format::Bmp, ImageFormat::Bmp),
+            (Format::Tiff, ImageFormat::Tiff),
         ];
         for (source, _) in formats {
             let input = convert(&sample(), source, 90).unwrap();
@@ -195,6 +243,70 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn static_gif_converts_to_all_outputs_and_animation_is_rejected() {
+        let mut gif = Vec::new();
+        let rgba = image::RgbaImage::from_pixel(8, 8, image::Rgba([50, 100, 150, 255]));
+        image::codecs::gif::GifEncoder::new(&mut gif)
+            .encode_frame(image::Frame::new(rgba.clone()))
+            .unwrap();
+        for format in [
+            Format::Png,
+            Format::Jpeg,
+            Format::Webp,
+            Format::Bmp,
+            Format::Tiff,
+        ] {
+            let output = convert(&gif, format, 90).unwrap();
+            let decoded = image::load_from_memory(&output).unwrap().into_rgba8();
+            let pixel = decoded.get_pixel(0, 0).0;
+            assert_eq!(decoded.dimensions(), (8, 8));
+            assert!(pixel
+                .into_iter()
+                .zip([50u8, 100, 150, 255])
+                .all(|(x, y)| x.abs_diff(y) <= 3));
+        }
+        let mut animated = Vec::new();
+        image::codecs::gif::GifEncoder::new(&mut animated)
+            .encode_frames([image::Frame::new(rgba.clone()), image::Frame::new(rgba)])
+            .unwrap();
+        assert_eq!(
+            convert(&animated, Format::Png, 90).unwrap_err(),
+            "Animated GIF is not supported."
+        );
+    }
+
+    #[test]
+    fn rejects_multi_page_tiff() {
+        let mut bytes = Cursor::new(Vec::new());
+        let mut encoder = tiff::encoder::TiffEncoder::new(&mut bytes).unwrap();
+        for value in [0, 200] {
+            encoder
+                .write_image::<tiff::encoder::colortype::Gray8>(2, 2, &[value; 4])
+                .unwrap();
+        }
+        assert_eq!(
+            convert(bytes.get_ref(), Format::Png, 90).unwrap_err(),
+            "Multi-page TIFF is not supported."
+        );
+    }
+
+    #[test]
+    fn tiff_keeps_sixteen_bit_grayscale_with_alpha() {
+        let pixels = image::ImageBuffer::from_pixel(2, 2, image::LumaA([32769_u16, 17000]));
+        let mut bytes = Cursor::new(Vec::new());
+        DynamicImage::ImageLumaA16(pixels)
+            .write_to(&mut bytes, ImageFormat::Png)
+            .unwrap();
+        let output = convert(bytes.get_ref(), Format::Tiff, 90).unwrap();
+        let decoded = image::load_from_memory(&output).unwrap();
+        assert_eq!(decoded.color(), image::ColorType::Rgba16);
+        assert_eq!(
+            decoded.into_rgba16().get_pixel(0, 0).0,
+            [32769, 32769, 32769, 17000]
+        );
     }
 
     #[test]
