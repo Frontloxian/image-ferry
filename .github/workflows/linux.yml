@@ -1,0 +1,44 @@
+name: Linux build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test converter and interface
+        run: |
+          rustup update stable
+          cargo +stable fmt --all -- --check
+          cargo +stable test --locked -p image-ferry-core
+          node --test tests/ui.test.cjs
+  flatpak:
+    needs: tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Flatpak tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+      - name: Build the Flatpak bundle
+        run: |
+          python3 packaging/cargo-sources.py
+          flatpak-builder --user --install-deps-from=flathub --default-branch=stable --force-clean --repo=flatpak-repo flatpak-build app.imageferry.ImageFerry.json
+          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo flatpak-repo app.imageferry.ImageFerry.flatpak app.imageferry.ImageFerry stable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Image-Ferry-Linux-x86_64
+          path: app.imageferry.ImageFerry.flatpak
+          if-no-files-found: error
