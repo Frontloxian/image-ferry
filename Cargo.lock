@@ -1459,7 +1459,7 @@ dependencies = [
 
 [[package]]
 name = "image-ferry"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image-ferry-core",
  "serde",
@@ -1470,7 +1470,7 @@ dependencies = [
 
 [[package]]
 name = "image-ferry-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image",
  "tiff",
