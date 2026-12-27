@@ -1,0 +1,18 @@
+[package]
+name = "image-ferry"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "An offline image converter for Linux"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+image-ferry-core = { path = "../converter" }
+serde = { version = "1", features = ["derive"] }
+tauri = "2"
+tauri-plugin-dialog = { version = "2", default-features = false, features = ["xdg-portal"] }

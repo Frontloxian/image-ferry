@@ -1,0 +1,8 @@
+[package]
+name = "image-ferry-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+image = { version = "0.25.9", default-features = false, features = ["png", "jpeg", "webp"] }

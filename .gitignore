@@ -1,0 +1,8 @@
+/target/
+/src-tauri/gen/
+/flatpak-build/
+/flatpak-repo/
+/.flatpak-builder/
+/*.flatpak
+/cargo-sources.json
+/Image-Ferry-*-source.zip

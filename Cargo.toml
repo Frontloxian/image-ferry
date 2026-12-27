@@ -1,0 +1,4 @@
+[workspace]
+members = ["converter", "src-tauri"]
+default-members = ["converter"]
+resolver = "2"

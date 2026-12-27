@@ -1,0 +1,30 @@
+{
+  "app-id": "app.imageferry.ImageFerry",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "50",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
+  "command": "image-ferry",
+  "finish-args": ["--share=ipc", "--socket=wayland", "--socket=fallback-x11", "--device=dri"],
+  "modules": [
+    {
+      "name": "image-ferry",
+      "buildsystem": "simple",
+      "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin",
+        "env": { "CARGO_HOME": "/run/build/image-ferry/cargo", "CARGO_NET_OFFLINE": "true" }
+      },
+      "build-commands": [
+        "cargo build --locked --offline --release -p image-ferry --features custom-protocol",
+        "install -Dm755 target/release/image-ferry /app/bin/image-ferry",
+        "install -Dm644 packaging/icon.svg /app/share/icons/hicolor/scalable/apps/app.imageferry.ImageFerry.svg",
+        "install -Dm644 packaging/app.imageferry.ImageFerry.desktop /app/share/applications/app.imageferry.ImageFerry.desktop",
+        "install -Dm644 packaging/app.imageferry.ImageFerry.metainfo.xml /app/share/metainfo/app.imageferry.ImageFerry.metainfo.xml"
+      ],
+      "sources": [
+        { "type": "dir", "path": ".", "skip": [".git", "target", "flatpak-build", "flatpak-repo", ".flatpak-builder", "app.imageferry.ImageFerry.flatpak", "Image-Ferry-v0.1.0-source.zip"] },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}
